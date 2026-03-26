@@ -1,0 +1,1694 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowTrack Pro — Backflow Testing Management</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #1a6b4a;
+    --green-dark: #124d35;
+    --green-light: #e6f4ee;
+    --red: #a32d2d;
+    --red-light: #fcebeb;
+    --amber: #854f0b;
+    --amber-light: #faeeda;
+    --blue: #185fa5;
+    --blue-light: #e6f1fb;
+    --text: #1a1a1a;
+    --text-muted: #666;
+    --text-hint: #999;
+    --bg: #f8f7f4;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.18);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ---- TOP NAV ---- */
+  .navbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 58px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: var(--shadow);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer; }
+  .brand-icon {
+    width: 34px; height: 34px;
+    background: var(--green);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-icon svg { width: 18px; height: 18px; }
+  .brand-name { font-size: 16px; font-weight: 600; color: var(--text); letter-spacing: -0.3px; }
+  .nav-tabs { display: flex; gap: 2px; align-items: center; }
+  .nav-tab {
+    padding: 8px 18px; border: none; background: none;
+    font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer;
+    color: var(--text-muted); font-weight: 500; border-radius: 6px;
+    transition: all 0.15s;
+  }
+  .nav-tab:hover { background: var(--bg); color: var(--text); }
+  .nav-tab.active { background: var(--green); color: #fff; }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .connection-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--green-light);
+    color: var(--green);
+    font-weight: 500;
+  }
+  .connection-badge.disconnected { background: var(--red-light); color: var(--red); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  /* ---- LAYOUT ---- */
+  .container { max-width: 1280px; margin: 0 auto; padding: 2rem; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+
+  /* ---- METRICS ---- */
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .metric-label { font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .metric-value { font-size: 28px; font-weight: 600; letter-spacing: -0.5px; }
+  .metric-value.red { color: var(--red); }
+  .metric-value.amber { color: var(--amber); }
+  .metric-value.green { color: var(--green); }
+  .metric-value.neutral { color: var(--text); }
+
+  /* ---- ALERTS ---- */
+  .alert { border-radius: var(--radius); padding: 10px 14px; margin-bottom: 10px; font-size: 13px; display: flex; align-items: flex-start; gap: 8px; }
+  .alert-icon { font-size: 15px; line-height: 1; margin-top: 1px; flex-shrink: 0; }
+  .alert-red { background: var(--red-light); color: #6b1c1c; border: 1px solid #f0aaaa; }
+  .alert-amber { background: var(--amber-light); color: #5a3500; border: 1px solid #e8b860; }
+
+  /* ---- TOOLBAR ---- */
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+  .toolbar-left { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 3px; }
+  .tab-btn {
+    padding: 6px 14px; border-radius: 6px; border: none; background: none;
+    font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer; color: var(--text-muted);
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .tab-btn.active { background: var(--green); color: #fff; font-weight: 500; }
+  .search-wrap { flex: 1; min-width: 200px; position: relative; }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--text-hint); }
+  .search-wrap input {
+    width: 100%; padding: 8px 12px 8px 32px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-size: 13px; font-family: 'DM Sans', sans-serif;
+    background: var(--surface);
+    color: var(--text);
+  }
+  .search-wrap input:focus { outline: 2px solid var(--green); outline-offset: 1px; border-color: transparent; }
+  .btn {
+    padding: 8px 16px; border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text);
+    font-size: 13px; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; transition: all 0.15s; font-weight: 500; white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg); }
+  .btn-primary { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn-primary:hover { background: var(--green-dark); border-color: var(--green-dark); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn-danger { color: var(--red); border-color: #f09595; }
+  .btn-danger:hover { background: var(--red-light); }
+
+  /* ---- TABLE ---- */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: #f4f3f0; }
+  th {
+    padding: 10px 14px;
+    font-size: 11px; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.06em;
+    text-align: left; border-bottom: 1px solid var(--border);
+    white-space: nowrap; cursor: pointer; user-select: none;
+  }
+  th:hover { color: var(--text); }
+  th .sort-icon { font-size: 10px; margin-left: 3px; opacity: 0.4; }
+  th.sorted .sort-icon { opacity: 1; color: var(--green); }
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    color: var(--text);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #fafaf8; }
+  .customer-name { font-weight: 500; font-size: 13px; }
+  .customer-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .mono { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-muted); }
+  .actions { display: flex; gap: 4px; white-space: nowrap; }
+  td.actions-cell { padding: 8px 14px; }
+
+  /* ---- BADGES ---- */
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+  .badge-red { background: var(--red-light); color: #791f1f; }
+  .badge-amber { background: var(--amber-light); color: #633806; }
+  .badge-green { background: var(--green-light); color: #124d35; }
+  .badge-blue { background: var(--blue-light); color: #0c447c; }
+  .badge-gray { background: #f0efe8; color: #444; }
+
+  /* ---- EMPTY STATE ---- */
+  .empty { text-align: center; padding: 4rem 1rem; color: var(--text-muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty h3 { font-size: 15px; font-weight: 500; margin-bottom: 6px; color: var(--text); }
+  .empty p { font-size: 13px; }
+
+  /* ---- LOADING ---- */
+  .loading { text-align: center; padding: 3rem; color: var(--text-muted); font-size: 13px; }
+  .spinner { width: 24px; height: 24px; border: 2px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 12px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- MODAL ---- */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; padding: 1rem;
+  }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    padding: 1.75rem;
+    width: 100%; max-width: 560px;
+    max-height: 92vh; overflow-y: auto;
+    box-shadow: var(--shadow-lg);
+    animation: slideUp 0.2s ease;
+  }
+  .modal.wide { max-width: 680px; }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+  .modal-header h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.2px; }
+  .modal-close { width: 28px; height: 28px; border-radius: 6px; border: none; background: none; cursor: pointer; color: var(--text-muted); font-size: 18px; display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { background: var(--bg); }
+  .form-section { margin-bottom: 1.25rem; }
+  .form-section-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.75rem; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-row-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+  .form-group { margin-bottom: 10px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 4px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 8px 11px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-size: 13px; font-family: 'DM Sans', sans-serif;
+    background: var(--surface); color: var(--text);
+    transition: border-color 0.15s;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    outline: 2px solid var(--green); outline-offset: 1px; border-color: transparent;
+  }
+  .form-group textarea { resize: vertical; min-height: 64px; }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+  /* ---- TOAST ---- */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--text); color: #fff;
+    padding: 10px 18px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 500;
+    box-shadow: var(--shadow-lg);
+    z-index: 300;
+    animation: toastIn 0.25s ease;
+  }
+  .toast.success { background: var(--green); }
+  .toast.error { background: var(--red); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ---- IMPORT MODAL ---- */
+  .import-drop-zone {
+    border: 2px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg);
+    margin-bottom: 1rem;
+  }
+  .import-drop-zone.dragover { border-color: var(--green); background: var(--green-light); }
+  .import-drop-zone svg { width: 36px; height: 36px; color: var(--text-hint); margin-bottom: 10px; }
+  .import-drop-zone p { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+  .import-drop-zone strong { color: var(--text); }
+  .import-queue { display: flex; flex-direction: column; gap: 8px; max-height: 300px; overflow-y: auto; margin-bottom: 1rem; }
+  .import-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .import-item-icon { font-size: 20px; flex-shrink: 0; }
+  .import-item-info { flex: 1; min-width: 0; }
+  .import-item-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .import-item-status { font-size: 11px; margin-top: 2px; }
+  .import-item-status.pending { color: var(--text-muted); }
+  .import-item-status.processing { color: var(--blue); }
+  .import-item-status.done { color: var(--green); }
+  .import-item-status.error { color: var(--red); word-break: break-word; }
+  .import-error-banner { background: var(--red-light); color: var(--red); border: 1px solid var(--red); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 12px; font-size: 13px; line-height: 1.5; word-break: break-word; }
+  .import-error-banner a { color: var(--red); font-weight: 600; }
+  .import-result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .import-result-card .result-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .import-result-card .result-name { font-weight: 500; }
+  .import-result-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 12px; }
+  .import-result-fields .field-label { color: var(--text-muted); }
+  .import-result-fields .field-val { color: var(--text); font-weight: 500; }
+  .import-result-fields input, .import-result-fields select {
+    width: 100%; padding: 4px 6px; border: 1px solid var(--border-strong);
+    border-radius: 4px; font-size: 12px; font-family: 'DM Sans', sans-serif;
+    background: var(--surface); color: var(--text);
+  }
+  .import-result-fields input:focus, .import-result-fields select:focus {
+    outline: 2px solid var(--green); outline-offset: 0; border-color: transparent;
+  }
+  .import-upload-tabs { display: flex; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 3px; margin-bottom: 1rem; }
+  .import-upload-tab {
+    flex: 1; padding: 6px 12px; border-radius: 6px; border: none; background: none;
+    font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer; color: var(--text-muted);
+    transition: all 0.15s; text-align: center; font-weight: 500;
+  }
+  .import-upload-tab.active { background: var(--green); color: #fff; }
+
+  /* ---- HISTORY TIMELINE ---- */
+  .history-timeline { display: flex; flex-direction: column; gap: 12px; max-height: 500px; overflow-y: auto; }
+  .history-entry {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+  .history-entry-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .history-entry-date { font-weight: 600; font-size: 13px; }
+  .history-entry-tech { font-size: 12px; color: var(--text-muted); }
+  .history-readings { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .history-reading { font-size: 11px; }
+  .history-reading-label { color: var(--text-muted); display: block; }
+  .history-reading-value { font-weight: 600; font-family: 'DM Mono', monospace; font-size: 12px; }
+
+  /* ---- SETTINGS ---- */
+  .settings-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+  .settings-section h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .settings-section p { font-size: 12px; color: var(--text-muted); margin-bottom: 1rem; }
+  .email-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .email-item { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 12px; }
+  .email-item span { flex: 1; font-size: 13px; font-family: 'DM Mono', monospace; }
+  .email-item button { border: none; background: none; cursor: pointer; color: var(--red); font-size: 16px; padding: 2px; }
+  .email-add-row { display: flex; gap: 8px; }
+  .email-add-row input { flex: 1; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: 13px; }
+  .checkbox-group { display: flex; flex-direction: column; gap: 8px; }
+  .checkbox-item { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+  .checkbox-item input { width: 16px; height: 16px; accent-color: var(--green); cursor: pointer; }
+
+  /* ---- RECENT TESTS FEED ---- */
+  .recent-tests { margin-top: 1.5rem; }
+  .recent-tests h3 { font-size: 14px; font-weight: 600; margin-bottom: 0.75rem; color: var(--text); }
+  .test-feed { display: flex; flex-direction: column; gap: 8px; }
+  .test-feed-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: var(--shadow);
+  }
+  .test-feed-date { font-size: 12px; color: var(--text-muted); min-width: 80px; font-family: 'DM Mono', monospace; }
+  .test-feed-info { flex: 1; }
+  .test-feed-name { font-size: 13px; font-weight: 500; }
+  .test-feed-detail { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+  @media (max-width: 768px) {
+    .container { padding: 1rem; }
+    .form-row { grid-template-columns: 1fr; }
+    .form-row-4 { grid-template-columns: 1fr 1fr; }
+    .navbar { padding: 0 1rem; }
+    .nav-tabs { gap: 1px; }
+    .nav-tab { padding: 6px 12px; font-size: 12px; }
+    .history-readings { grid-template-columns: 1fr 1fr; }
+    th:nth-child(3), td:nth-child(3),
+    th:nth-child(4), td:nth-child(4) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="brand" onclick="switchPage('dashboard')">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2z"/>
+        <path d="M8 12h8M12 8v8"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">FlowTrack Pro</div>
+    </div>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchPage('dashboard')" data-page="dashboard">Dashboard</button>
+    <button class="nav-tab" onclick="switchPage('devices')" data-page="devices">Devices</button>
+    <button class="nav-tab" onclick="switchPage('settings')" data-page="settings">Settings</button>
+  </div>
+  <div class="nav-right">
+    <div class="connection-badge" id="connBadge">
+      <span class="dot"></span> Connecting&hellip;
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+
+  <!-- ==================== DASHBOARD PAGE ==================== -->
+  <div class="page active" id="page-dashboard">
+    <div class="metrics" id="metrics">
+      <div class="metric"><div class="metric-label">Total Devices</div><div class="metric-value neutral" id="m-total">&mdash;</div></div>
+      <div class="metric"><div class="metric-label">Overdue</div><div class="metric-value red" id="m-overdue">&mdash;</div></div>
+      <div class="metric"><div class="metric-label">Due in 30 days</div><div class="metric-value amber" id="m-upcoming">&mdash;</div></div>
+      <div class="metric"><div class="metric-label">Current</div><div class="metric-value green" id="m-current">&mdash;</div></div>
+    </div>
+    <div id="alerts"></div>
+    <div class="recent-tests" id="recentTestsSection">
+      <h3>Recent Test History</h3>
+      <div class="test-feed" id="recentTestsFeed">
+        <div class="loading"><div class="spinner"></div>Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DEVICES PAGE ==================== -->
+  <div class="page" id="page-devices">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <button class="tab-btn active" onclick="switchDeviceTab(this,'all')">All</button>
+        <button class="tab-btn" onclick="switchDeviceTab(this,'overdue')">Overdue</button>
+        <button class="tab-btn" onclick="switchDeviceTab(this,'upcoming')">Due Soon</button>
+        <button class="tab-btn" onclick="switchDeviceTab(this,'current')">Current</button>
+      </div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="searchInput" placeholder="Search customer, address, serial..." oninput="renderDeviceTable()">
+      </div>
+      <button class="btn" onclick="loadData()">&#8635; Refresh</button>
+      <button class="btn" onclick="exportCSV()">Export CSV</button>
+      <button class="btn" onclick="openImportModal()" style="display:flex;align-items:center;gap:6px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Import
+      </button>
+      <button class="btn btn-primary" onclick="openDeviceModal()">+ Add Device</button>
+    </div>
+    <div class="table-wrap" id="tableWrap">
+      <div class="loading"><div class="spinner"></div>Loading...</div>
+    </div>
+  </div>
+
+  <!-- ==================== SETTINGS PAGE ==================== -->
+  <div class="page" id="page-settings">
+    <div class="settings-section">
+      <h3>Email Notification Recipients</h3>
+      <p>Add email addresses that should receive backflow test reminder notifications.</p>
+      <div class="email-list" id="emailList"></div>
+      <div class="email-add-row">
+        <input type="email" id="newEmailInput" placeholder="Enter email address" onkeydown="if(event.key==='Enter')addNotificationEmail()">
+        <button class="btn" onclick="addNotificationEmail()">Add Email</button>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>Notification Triggers</h3>
+      <p>Choose when to send reminder emails before a device's test due date.</p>
+      <div class="checkbox-group">
+        <label class="checkbox-item"><input type="checkbox" id="chk_90"> 90 days before due</label>
+        <label class="checkbox-item"><input type="checkbox" id="chk_60"> 60 days before due</label>
+        <label class="checkbox-item"><input type="checkbox" id="chk_30" checked> 30 days before due</label>
+        <label class="checkbox-item"><input type="checkbox" id="chk_7" checked> 7 days before due</label>
+      </div>
+    </div>
+
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+      <button class="btn" id="testEmailBtn" onclick="sendTestEmail()">Send Test Email</button>
+      <button class="btn" id="liveTestBtn" onclick="sendLiveTest()" style="border-color:var(--green);color:var(--green);">Send Live Test</button>
+    </div>
+    <p style="font-size:11px;color:var(--text-muted);margin-top:8px;">
+      <strong>Send Test Email</strong> sends a generic test with all devices. <strong>Send Live Test</strong> sends the real notification digest with only devices actually due within your notification windows.
+    </p>
+  </div>
+</div>
+
+<!-- MODAL CONTAINER -->
+<div id="modalEl" style="display:none"></div>
+
+<!-- IMPORT MODAL -->
+<div id="importModalEl" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);align-items:center;justify-content:center;z-index:200;padding:1rem;overflow-y:auto;"></div>
+
+<!-- TOAST -->
+<div id="toastEl" style="display:none" class="toast"></div>
+
+<script>
+// ---- State ----
+let devices = [];
+let allHistory = [];
+let currentDeviceTab = 'all';
+let editingId = null;
+let sortCol = 'Next Test Date';
+let sortAsc = true;
+let scriptUrl = '';
+let settingsData = {};
+let notificationEmails = [];
+
+const DEVICE_TYPES = [
+  'RP (Reduced Pressure)',
+  'DC (Double Check)',
+  'DCDA (Double Check Detector Assembly)',
+  'PVB (Pressure Vacuum Breaker)',
+  'SVB (Spill-Resistant Vacuum Breaker)',
+  'AVB (Atmospheric Vacuum Breaker)',
+  'Other'
+];
+
+const SERVICE_TYPES = [
+  'Annual Test',
+  'Initial Test',
+  'Repair & Re-test',
+  'Replacement',
+  'Other'
+];
+
+// ---- Flexible Date Input ----
+// Convert MM/DD/YYYY to YYYY-MM-DD for storage
+function parseDateInput(val) {
+  if (!val) return '';
+  val = val.trim();
+  // Already YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+  // MM/DD/YYYY or M/D/YYYY
+  const m = val.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m) {
+    const mm = m[1].padStart(2, '0');
+    const dd = m[2].padStart(2, '0');
+    return `${m[3]}-${mm}-${dd}`;
+  }
+  return val;
+}
+
+function makeDateInput(id, value, extra) {
+  extra = extra || '';
+  return `<input id="${id}" type="text" value="${esc(value||'')}" placeholder="MM/DD/YYYY" ${extra}
+    onfocus="if(!this.value)this.type='date'"
+    onblur="if(this.type==='date'&&!this.value){this.type='text'}; if(this.type==='text'){this.value=parseDateInput(this.value)}"
+    onchange="if(this.type==='date'){var v=this.value;this.type='text';this.value=v}else{this.value=parseDateInput(this.value)}"
+    style="cursor:text">`;
+}
+
+// ---- Init ----
+window.onload = async () => {
+  try {
+    console.log('[FlowTrack] Fetching config from /.netlify/functions/get-config ...');
+    var res = await fetch('/.netlify/functions/get-config');
+    console.log('[FlowTrack] get-config response status:', res.status);
+    var data = null;
+    if (res.ok) {
+      try { data = await res.json(); } catch(e) { console.warn('[FlowTrack] get-config JSON parse error:', e); }
+    }
+    console.log('[FlowTrack] get-config data:', JSON.stringify(data));
+
+    // If get-config didn't return a scriptUrl, try the fallback endpoint
+    if (!data || !data.scriptUrl) {
+      console.log('[FlowTrack] Trying fallback /.netlify/functions/get-script-url ...');
+      var res2 = await fetch('/.netlify/functions/get-script-url');
+      console.log('[FlowTrack] get-script-url response status:', res2.status);
+      if (res2.ok) {
+        try { data = await res2.json(); } catch(e) { console.warn('[FlowTrack] get-script-url JSON parse error:', e); }
+      }
+      console.log('[FlowTrack] get-script-url data:', JSON.stringify(data));
+    }
+
+    if (data && data.scriptUrl) {
+      console.log('[FlowTrack] Connected. Script URL loaded successfully.');
+      scriptUrl = data.scriptUrl;
+      updateConnectionBadge(true);
+      loadData();
+      loadSettings();
+    } else {
+      console.error('[FlowTrack] No scriptUrl returned from either endpoint. Check that SCRIPT_URL env var is set in Netlify.');
+      updateConnectionBadge(false);
+      document.getElementById('tableWrap').innerHTML = buildEmpty('Google Sheets connection is not configured. Please contact your administrator.', 'No data source connected');
+      document.getElementById('recentTestsFeed').innerHTML = '<div class="empty"><p>Google Sheets connection is not configured.</p></div>';
+    }
+  } catch (err) {
+    console.error('[FlowTrack] Failed to load config:', err);
+    updateConnectionBadge(false);
+    document.getElementById('tableWrap').innerHTML = buildEmpty('Failed to load configuration. Please try again later.', 'Connection error');
+    document.getElementById('recentTestsFeed').innerHTML = '<div class="empty"><p>Failed to load configuration.</p></div>';
+  }
+};
+
+// ---- Page Navigation ----
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelector(`.nav-tab[data-page="${page}"]`).classList.add('active');
+}
+
+// ---- Connection ----
+
+function updateConnectionBadge(connected) {
+  const b = document.getElementById('connBadge');
+  if (connected) { b.className = 'connection-badge'; b.innerHTML = '<span class="dot"></span> Sheets connected'; }
+  else { b.className = 'connection-badge disconnected'; b.innerHTML = '<span class="dot"></span> Not connected'; }
+}
+
+// ---- API Helpers ----
+async function apiCall(params) {
+  if (!scriptUrl) { showToast('Google Sheets connection is not configured.', 'error'); throw new Error('No URL'); }
+  const url = scriptUrl + '?' + new URLSearchParams(params);
+  const res = await fetch(url);
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    throw new Error('Invalid response from Google Sheets (HTTP ' + res.status + '). Re-deploy the Apps Script and try again.');
+  }
+}
+
+async function apiPost(body) {
+  if (!scriptUrl) { showToast('Google Sheets connection is not configured.', 'error'); throw new Error('No URL'); }
+  const res = await fetch(scriptUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(body)
+  });
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    throw new Error('Invalid response from Google Sheets (HTTP ' + res.status + '). Re-deploy the Apps Script and try again.');
+  }
+}
+
+// ---- Data Loading ----
+async function loadData() {
+  document.getElementById('tableWrap').innerHTML = '<div class="loading"><div class="spinner"></div>Loading from Google Sheets...</div>';
+  try {
+    const data = await apiCall({ action: 'getAll' });
+    if (data.error) throw new Error(data.error);
+    devices = data.devices || [];
+    renderDashboard();
+    renderDeviceTable();
+    updateConnectionBadge(true);
+    loadRecentHistory();
+  } catch(e) {
+    document.getElementById('tableWrap').innerHTML = buildEmpty('Could not connect to Google Sheets. Please try again later.', 'Connection error');
+    updateConnectionBadge(false);
+  }
+}
+
+async function loadRecentHistory() {
+  try {
+    // We'll get history for all devices by fetching from all devices
+    // For efficiency, fetch last 10 by getting all history and sorting
+    const histDeviceIds = devices.slice(0, 50).map(d => d['ID']);
+    let allHist = [];
+    // Fetch history for each device in parallel (batch)
+    const promises = histDeviceIds.map(id =>
+      apiCall({ action: 'getHistory', deviceId: id }).then(r => r.history || []).catch(() => [])
+    );
+    const results = await Promise.all(promises);
+    results.forEach(h => allHist.push(...h));
+    allHist.sort((a, b) => (b['Test Date'] || '').localeCompare(a['Test Date'] || ''));
+    allHistory = allHist.slice(0, 10);
+    renderRecentTests();
+  } catch (e) {
+    document.getElementById('recentTestsFeed').innerHTML = '<div class="empty"><p>Could not load recent tests.</p></div>';
+  }
+}
+
+async function loadSettings() {
+  try {
+    const data = await apiCall({ action: 'getSettings' });
+    if (data.error) { console.warn('loadSettings error:', data.error); return; }
+    settingsData = {};
+    (data.settings || []).forEach(s => { settingsData[s.Key] = s.Value; });
+
+    // Load notification emails
+    const emailStr = settingsData['notification_emails'] || '';
+    notificationEmails = emailStr ? emailStr.split(',').map(e => e.trim()).filter(Boolean) : [];
+    renderEmailList();
+
+    // Load checkboxes
+    document.getElementById('chk_90').checked = settingsData['notify_90_days'] === 'true';
+    document.getElementById('chk_60').checked = settingsData['notify_60_days'] === 'true';
+    document.getElementById('chk_30').checked = settingsData['notify_30_days'] !== 'false';
+    document.getElementById('chk_7').checked = settingsData['notify_7_days'] !== 'false';
+  } catch (e) {
+    console.warn('Failed to load settings:', e.message);
+  }
+}
+
+// ---- Status Helpers ----
+function getDays(dateStr) {
+  if (!dateStr) return null;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const d = new Date(dateStr); d.setHours(0,0,0,0);
+  return Math.round((d - today) / 86400000);
+}
+
+function getStatus(device) {
+  const days = getDays(device['Next Test Date']);
+  if (days === null) return { label: 'No date set', cls: 'badge-gray' };
+  if (days < 0) return { label: `${Math.abs(days)}d overdue`, cls: 'badge-red' };
+  if (days === 0) return { label: 'Due today', cls: 'badge-red' };
+  if (days <= 30) return { label: `Due in ${days}d`, cls: 'badge-amber' };
+  return { label: `Due in ${days}d`, cls: 'badge-green' };
+}
+
+function fmtDate(str) {
+  if (!str) return '—';
+  const parts = str.split('-');
+  if (parts.length !== 3) return str;
+  return `${parts[1]}/${parts[2]}/${parts[0]}`;
+}
+
+function resultBadge(result) {
+  if (!result) return '<span class="badge badge-gray">—</span>';
+  const r = result.toLowerCase();
+  if (r === 'pass') return '<span class="badge badge-green">Pass</span>';
+  if (r === 'fail') return '<span class="badge badge-red">Fail</span>';
+  return `<span class="badge badge-gray">${esc(result)}</span>`;
+}
+
+// ---- Render Dashboard ----
+function renderDashboard() {
+  renderMetrics();
+  renderAlerts();
+}
+
+function renderMetrics() {
+  const overdue = devices.filter(d => getDays(d['Next Test Date']) < 0).length;
+  const upcoming = devices.filter(d => { const x = getDays(d['Next Test Date']); return x !== null && x >= 0 && x <= 30; }).length;
+  const current = devices.filter(d => (getDays(d['Next Test Date']) || 0) > 30).length;
+  document.getElementById('m-total').textContent = devices.length;
+  document.getElementById('m-overdue').textContent = overdue;
+  document.getElementById('m-upcoming').textContent = upcoming;
+  document.getElementById('m-current').textContent = current;
+}
+
+function renderAlerts() {
+  const overdue = devices.filter(d => getDays(d['Next Test Date']) < 0);
+  const upcoming = devices.filter(d => { const x = getDays(d['Next Test Date']); return x !== null && x >= 0 && x <= 30; });
+  let html = '';
+  if (overdue.length) {
+    const names = overdue.slice(0,5).map(d => d['Customer Name']).join(', ') + (overdue.length > 5 ? ` +${overdue.length-5} more` : '');
+    html += `<div class="alert alert-red"><span class="alert-icon">&#9888;</span><span><strong>${overdue.length} device${overdue.length>1?'s':''} overdue</strong> — ${esc(names)}. Contact these customers immediately.</span></div>`;
+  }
+  if (upcoming.length) {
+    const names = upcoming.slice(0,5).map(d => d['Customer Name']).join(', ') + (upcoming.length > 5 ? ` +${upcoming.length-5} more` : '');
+    html += `<div class="alert alert-amber"><span class="alert-icon">&#128276;</span><span><strong>${upcoming.length} device${upcoming.length>1?'s':''} due within 30 days</strong> — ${esc(names)}. Schedule testing soon.</span></div>`;
+  }
+  document.getElementById('alerts').innerHTML = html;
+}
+
+function renderRecentTests() {
+  const feed = document.getElementById('recentTestsFeed');
+  if (!allHistory.length) {
+    feed.innerHTML = '<div class="empty"><p>No test history yet.</p></div>';
+    return;
+  }
+  feed.innerHTML = allHistory.map(h => {
+    const device = devices.find(d => String(d['ID']) === String(h['Device ID']));
+    const name = device ? device['Customer Name'] : 'Unknown';
+    const addr = device ? device['Address'] : '';
+    return `
+      <div class="test-feed-item">
+        <div class="test-feed-date">${fmtDate(h['Test Date'])}</div>
+        <div class="test-feed-info">
+          <div class="test-feed-name">${esc(name)}</div>
+          <div class="test-feed-detail">${esc(addr)} &middot; Tech: ${esc(h['Technician'] || '—')}</div>
+        </div>
+        ${resultBadge(h['Result'])}
+      </div>
+    `;
+  }).join('');
+}
+
+// ---- Device Table ----
+function getFiltered() {
+  const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+  let list = devices.filter(d =>
+    !q || ['Customer Name','Address','City','Serial Number','Phone'].some(k => (d[k]||'').toLowerCase().includes(q))
+  );
+  if (currentDeviceTab === 'overdue') list = list.filter(d => getDays(d['Next Test Date']) < 0);
+  if (currentDeviceTab === 'upcoming') list = list.filter(d => { const x = getDays(d['Next Test Date']); return x !== null && x >= 0 && x <= 30; });
+  if (currentDeviceTab === 'current') list = list.filter(d => (getDays(d['Next Test Date']) || 0) > 30);
+
+  // Sort
+  list.sort((a, b) => {
+    let va = a[sortCol] || '', vb = b[sortCol] || '';
+    // Date columns
+    if (sortCol.includes('Date')) {
+      va = va || '9999-12-31';
+      vb = vb || '9999-12-31';
+    }
+    let cmp = va < vb ? -1 : va > vb ? 1 : 0;
+    return sortAsc ? cmp : -cmp;
+  });
+  return list;
+}
+
+function sortBy(col) {
+  if (sortCol === col) { sortAsc = !sortAsc; }
+  else { sortCol = col; sortAsc = true; }
+  renderDeviceTable();
+}
+
+function renderDeviceTable() {
+  const list = getFiltered();
+  if (!list.length) {
+    document.getElementById('tableWrap').innerHTML = buildEmpty(
+      currentDeviceTab !== 'all' ? 'No devices match this filter.' : 'No devices found. Add your first backflow device.',
+      'No results'
+    );
+    return;
+  }
+
+  const cols = [
+    { key: 'Customer Name', label: 'Customer' },
+    { key: 'Address', label: 'Address' },
+    { key: 'Device Type', label: 'Device Type' },
+    { key: 'Serial Number', label: 'Serial #' },
+    { key: 'Last Test Date', label: 'Last Tested' },
+    { key: 'Next Test Date', label: 'Next Due' },
+    { key: 'Last Result', label: 'Result' },
+    { key: '_status', label: 'Status' },
+    { key: '_actions', label: 'Actions' },
+  ];
+
+  document.getElementById('tableWrap').innerHTML = `
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr>
+        ${cols.map(c => {
+          if (c.key.startsWith('_')) return `<th>${c.label}</th>`;
+          const isSorted = sortCol === c.key;
+          const arrow = isSorted ? (sortAsc ? '&#9650;' : '&#9660;') : '&#8693;';
+          return `<th class="${isSorted ? 'sorted' : ''}" onclick="sortBy('${c.key}')">${c.label} <span class="sort-icon">${arrow}</span></th>`;
+        }).join('')}
+      </tr></thead>
+      <tbody>${list.map(d => {
+        const s = getStatus(d);
+        const id = String(d['ID']);
+        const safeId = esc(id);
+        return `<tr>
+          <td>
+            <div class="customer-name">${esc(d['Customer Name']||'—')}</div>
+            <div class="customer-sub">${esc(d['Phone']||'')}${d['Phone']&&d['Email']?' &middot; ':''}${esc(d['Email']||'')}</div>
+          </td>
+          <td>
+            ${esc(d['Address']||'—')}
+            <div class="customer-sub">${esc([d['City'],d['State']].filter(Boolean).join(', '))}</div>
+          </td>
+          <td>${esc(d['Device Type']||'—')}${d['Manufacturer']||d['Model']?`<div class="customer-sub">${esc([d['Manufacturer'],d['Model']].filter(Boolean).join(' '))}${d['Size']?' &middot; '+esc(d['Size']):''}</div>`:''}</td>
+          <td><span class="mono">${esc(d['Serial Number']||'—')}</span></td>
+          <td>${fmtDate(d['Last Test Date'])}</td>
+          <td>${fmtDate(d['Next Test Date'])}</td>
+          <td>${resultBadge(d['Last Result'])}</td>
+          <td><span class="badge ${s.cls}">${s.label}</span></td>
+          <td class="actions-cell">
+            <div class="actions">
+              <button class="btn btn-sm" onclick="openDeviceModal('${safeId}')">Edit</button>
+              <button class="btn btn-sm" onclick="openMarkTestedModal('${safeId}')">&#10003; Tested</button>
+              <button class="btn btn-sm" onclick="openHistoryModal('${safeId}')">History</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteDevice('${safeId}')">Del</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>
+    </div>
+  `;
+}
+
+function switchDeviceTab(el, tab) {
+  currentDeviceTab = tab;
+  document.querySelectorAll('#page-devices .tab-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderDeviceTable();
+}
+
+// ---- Helpers ----
+function buildEmpty(msg, title) {
+  return `<div class="empty"><div class="empty-icon">&#128167;</div><h3>${title}</h3><p>${msg}</p></div>`;
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ---- Toast ----
+function showToast(msg, type='') {
+  const t = document.getElementById('toastEl');
+  t.textContent = msg;
+  t.className = 'toast' + (type ? ' ' + type : '');
+  t.style.display = 'block';
+  setTimeout(() => { t.style.display = 'none'; }, 3500);
+}
+
+// ---- Close modal helper ----
+function closeModal() {
+  document.getElementById('modalEl').style.display = 'none';
+  editingId = null;
+}
+document.getElementById('modalEl').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalEl')) closeModal();
+});
+
+// ---- Add/Edit Device Modal ----
+function openDeviceModal(id) {
+  editingId = id || null;
+  const d = id ? devices.find(x => String(x['ID']) === String(id)) : null;
+  const today = new Date().toISOString().split('T')[0];
+  const nextYear = new Date(); nextYear.setFullYear(nextYear.getFullYear()+1);
+  const nextYearStr = nextYear.toISOString().split('T')[0];
+
+  document.getElementById('modalEl').style.display = 'flex';
+  document.getElementById('modalEl').className = 'modal-overlay';
+  document.getElementById('modalEl').innerHTML = `
+    <div class="modal">
+      <div class="modal-header">
+        <h3>${d ? 'Edit Device' : 'Add Backflow Device'}</h3>
+        <button class="modal-close" onclick="closeModal()">&#10005;</button>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Customer Info</div>
+        <div class="form-row">
+          <div class="form-group"><label>Customer Name *</label><input id="f_cn" value="${esc(d?.['Customer Name']||'')}" placeholder="John Smith"></div>
+          <div class="form-group"><label>Phone</label><input id="f_ph" value="${esc(d?.['Phone']||'')}" placeholder="(714) 555-0100"></div>
+        </div>
+        <div class="form-group"><label>Email</label><input id="f_em" type="email" value="${esc(d?.['Email']||'')}" placeholder="customer@email.com"></div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Service Location</div>
+        <div class="form-group"><label>Street Address *</label><input id="f_ad" value="${esc(d?.['Address']||'')}" placeholder="123 Main St"></div>
+        <div class="form-row">
+          <div class="form-group"><label>City</label><input id="f_ci" value="${esc(d?.['City']||'')}" placeholder="Brea"></div>
+          <div class="form-group"><label>State</label><input id="f_st" value="${esc(d?.['State']||'CA')}" placeholder="CA"></div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Device Details</div>
+        <div class="form-row">
+          <div class="form-group"><label>Device Type</label>
+            <select id="f_dt">
+              ${DEVICE_TYPES.map(o => `<option ${(d?.['Device Type']||DEVICE_TYPES[0])===o?'selected':''}>${esc(o)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group"><label>Serial Number</label><input id="f_sn" value="${esc(d?.['Serial Number']||'')}" placeholder="SN-12345"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Manufacturer</label><input id="f_mf" value="${esc(d?.['Manufacturer']||'')}" placeholder="Watts, Wilkins, Febco..."></div>
+          <div class="form-group"><label>Model</label><input id="f_mo" value="${esc(d?.['Model']||'')}" placeholder="009, 975XL..."></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Size</label><input id="f_sz" value="${esc(d?.['Size']||'')}" placeholder='3/4", 1", 2"...'></div>
+          <div class="form-group"><label>Service Type</label>
+            <select id="f_svt">
+              ${SERVICE_TYPES.map(o => `<option ${(d?.['Service Type']||SERVICE_TYPES[0])===o?'selected':''}>${esc(o)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">Testing Info</div>
+        <div class="form-row">
+          <div class="form-group"><label>Last Test Date</label>${makeDateInput('f_lt', d?.['Last Test Date']||today)}</div>
+          <div class="form-group"><label>Next Test Date</label>${makeDateInput('f_nt', d?.['Next Test Date']||nextYearStr)}</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Last Result</label>
+            <select id="f_lr">
+              <option value="">—</option>
+              <option value="Pass" ${d?.['Last Result']==='Pass'?'selected':''}>Pass</option>
+              <option value="Fail" ${d?.['Last Result']==='Fail'?'selected':''}>Fail</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Technician</label><input id="f_te" value="${esc(d?.['Technician']||'')}" placeholder="Tech name"></div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-title">PSID Readings</div>
+        <div class="form-row-4">
+          <div class="form-group"><label>CV1 PSID</label><input id="f_cv1" type="number" step="0.1" value="${esc(d?.['Check Valve 1 PSID']||'')}" placeholder="0.0"></div>
+          <div class="form-group"><label>CV2 PSID</label><input id="f_cv2" type="number" step="0.1" value="${esc(d?.['Check Valve 2 PSID']||'')}" placeholder="0.0"></div>
+          <div class="form-group"><label>RV PSID</label><input id="f_rv" type="number" step="0.1" value="${esc(d?.['Relief Valve PSID']||'')}" placeholder="0.0"></div>
+          <div class="form-group"><label>Line PSI</label><input id="f_lp" type="number" step="0.1" value="${esc(d?.['Line Pressure PSID']||'')}" placeholder="0.0"></div>
+        </div>
+      </div>
+
+      <div class="form-group"><label>Notes</label><textarea id="f_no">${esc(d?.['Notes']||'')}</textarea></div>
+
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="saveDeviceBtn" onclick="saveDevice()">Save Device</button>
+      </div>
+    </div>
+  `;
+}
+
+async function saveDevice() {
+  const g = id => document.getElementById(id)?.value?.trim() || '';
+  if (!g('f_cn') || !g('f_ad')) { showToast('Customer name and address are required.', 'error'); return; }
+
+  const device = {
+    'ID': editingId || '',
+    'Customer Name': g('f_cn'),
+    'Phone': g('f_ph'),
+    'Email': g('f_em'),
+    'Address': g('f_ad'),
+    'City': g('f_ci'),
+    'State': g('f_st'),
+    'Device Type': g('f_dt'),
+    'Serial Number': g('f_sn'),
+    'Manufacturer': g('f_mf'),
+    'Model': g('f_mo'),
+    'Size': g('f_sz'),
+    'Service Type': g('f_svt'),
+    'Last Test Date': parseDateInput(g('f_lt')),
+    'Next Test Date': parseDateInput(g('f_nt')),
+    'Last Result': g('f_lr'),
+    'Check Valve 1 PSID': g('f_cv1'),
+    'Check Valve 2 PSID': g('f_cv2'),
+    'Relief Valve PSID': g('f_rv'),
+    'Line Pressure PSID': g('f_lp'),
+    'Technician': g('f_te'),
+    'Notes': g('f_no'),
+  };
+
+  const saveBtn = document.getElementById('saveDeviceBtn');
+  saveBtn.textContent = 'Saving...'; saveBtn.disabled = true;
+
+  try {
+    const result = await apiPost({ action: 'save', device });
+    if (result.error) throw new Error(result.error);
+    closeModal();
+    showToast(editingId ? 'Device updated.' : 'Device added.', 'success');
+    await loadData();
+  } catch(e) {
+    showToast('Error saving: ' + e.message, 'error');
+    saveBtn.textContent = 'Save Device'; saveBtn.disabled = false;
+  }
+}
+
+// ---- Mark Tested Modal ----
+function openMarkTestedModal(id) {
+  const d = devices.find(x => String(x['ID']) === String(id));
+  if (!d) return;
+  const today = new Date().toISOString().split('T')[0];
+
+  document.getElementById('modalEl').style.display = 'flex';
+  document.getElementById('modalEl').className = 'modal-overlay';
+  document.getElementById('modalEl').innerHTML = `
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Record Test — ${esc(d['Customer Name'])}</h3>
+        <button class="modal-close" onclick="closeModal()">&#10005;</button>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:1rem;">${esc(d['Address'])} &middot; ${esc(d['Device Type'])} &middot; S/N: ${esc(d['Serial Number'])}</p>
+
+      <div class="form-row">
+        <div class="form-group"><label>Test Date *</label>${makeDateInput('mt_date', today)}</div>
+        <div class="form-group"><label>Result *</label>
+          <select id="mt_result">
+            <option value="Pass">Pass</option>
+            <option value="Fail">Fail</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label>Technician</label><input id="mt_tech" value="${esc(d['Technician']||'')}" placeholder="Tech name"></div>
+
+      <div class="form-section" style="margin-top:1rem;">
+        <div class="form-section-title">PSID Readings</div>
+        <div class="form-row-4">
+          <div class="form-group"><label>CV1 PSID</label><input id="mt_cv1" type="number" step="0.1" value="" placeholder="0.0"></div>
+          <div class="form-group"><label>CV2 PSID</label><input id="mt_cv2" type="number" step="0.1" value="" placeholder="0.0"></div>
+          <div class="form-group"><label>RV PSID</label><input id="mt_rv" type="number" step="0.1" value="" placeholder="0.0"></div>
+          <div class="form-group"><label>Line PSI</label><input id="mt_lp" type="number" step="0.1" value="" placeholder="0.0"></div>
+        </div>
+      </div>
+
+      <div class="form-group"><label>Notes</label><textarea id="mt_notes" placeholder="Optional notes about this test..."></textarea></div>
+
+      <div class="modal-footer">
+        <button class="btn" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="markTestedBtn" onclick="saveMarkTested('${esc(id)}')">Save Test Record</button>
+      </div>
+    </div>
+  `;
+}
+
+async function saveMarkTested(id) {
+  const g = fid => document.getElementById(fid)?.value?.trim() || '';
+  const testDate = parseDateInput(g('mt_date'));
+  const result = g('mt_result');
+  if (!testDate) { showToast('Test date is required.', 'error'); return; }
+
+  const d = devices.find(x => String(x['ID']) === String(id));
+  if (!d) return;
+
+  const nextYear = new Date(testDate);
+  nextYear.setFullYear(nextYear.getFullYear() + 1);
+  const nextYearStr = nextYear.toISOString().split('T')[0];
+
+  const updated = {
+    ...d,
+    'Last Test Date': testDate,
+    'Next Test Date': nextYearStr,
+    'Last Result': result,
+    'Check Valve 1 PSID': g('mt_cv1'),
+    'Check Valve 2 PSID': g('mt_cv2'),
+    'Relief Valve PSID': g('mt_rv'),
+    'Line Pressure PSID': g('mt_lp'),
+    'Technician': g('mt_tech'),
+    'Notes': g('mt_notes') || d['Notes'] || '',
+  };
+
+  const btn = document.getElementById('markTestedBtn');
+  btn.textContent = 'Saving...'; btn.disabled = true;
+
+  try {
+    const res = await apiPost({ action: 'save', device: updated });
+    if (res.error) throw new Error(res.error);
+    closeModal();
+    showToast(`Test recorded. Next due: ${fmtDate(nextYearStr)}`, 'success');
+    await loadData();
+  } catch(e) {
+    showToast('Error: ' + e.message, 'error');
+    btn.textContent = 'Save Test Record'; btn.disabled = false;
+  }
+}
+
+// ---- History Modal ----
+async function openHistoryModal(id) {
+  const d = devices.find(x => String(x['ID']) === String(id));
+  if (!d) return;
+
+  document.getElementById('modalEl').style.display = 'flex';
+  document.getElementById('modalEl').className = 'modal-overlay';
+  document.getElementById('modalEl').innerHTML = `
+    <div class="modal wide">
+      <div class="modal-header">
+        <h3>Test History — ${esc(d['Customer Name'])}</h3>
+        <button class="modal-close" onclick="closeModal()">&#10005;</button>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:1rem;">${esc(d['Address'])} &middot; ${esc(d['Device Type'])} &middot; S/N: ${esc(d['Serial Number'])}</p>
+      <div id="historyContent"><div class="loading"><div class="spinner"></div>Loading history...</div></div>
+    </div>
+  `;
+
+  try {
+    const data = await apiCall({ action: 'getHistory', deviceId: id });
+    const history = data.history || [];
+    const el = document.getElementById('historyContent');
+    if (!el) return;
+
+    if (!history.length) {
+      el.innerHTML = '<div class="empty"><p>No test history recorded for this device.</p></div>';
+      return;
+    }
+
+    el.innerHTML = `
+      <div class="history-timeline">
+        ${history.map(h => `
+          <div class="history-entry">
+            <div class="history-entry-header">
+              <div>
+                <span class="history-entry-date">${fmtDate(h['Test Date'])}</span>
+                <span class="history-entry-tech">by ${esc(h['Technician'] || '—')}</span>
+              </div>
+              ${resultBadge(h['Result'])}
+            </div>
+            <div class="history-readings">
+              <div class="history-reading"><span class="history-reading-label">Check Valve 1</span><span class="history-reading-value">${esc(h['Check Valve 1 PSID'] || '—')} PSID</span></div>
+              <div class="history-reading"><span class="history-reading-label">Check Valve 2</span><span class="history-reading-value">${esc(h['Check Valve 2 PSID'] || '—')} PSID</span></div>
+              <div class="history-reading"><span class="history-reading-label">Relief Valve</span><span class="history-reading-value">${esc(h['Relief Valve PSID'] || '—')} PSID</span></div>
+              <div class="history-reading"><span class="history-reading-label">Line Pressure</span><span class="history-reading-value">${esc(h['Line Pressure PSID'] || '—')} PSID</span></div>
+            </div>
+            ${h['Notes'] ? `<div style="font-size:12px;color:var(--text-muted);margin-top:8px;padding-top:6px;border-top:1px solid var(--border);">${esc(h['Notes'])}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  } catch(e) {
+    const el = document.getElementById('historyContent');
+    if (el) el.innerHTML = '<div class="empty"><p>Error loading history.</p></div>';
+  }
+}
+
+// ---- Delete Device ----
+async function deleteDevice(id) {
+  const d = devices.find(x => String(x['ID']) === String(id));
+  if (!d || !confirm(`Delete "${d['Customer Name']}" at ${d['Address']}? This cannot be undone.`)) return;
+  try {
+    const result = await apiPost({ action: 'delete', id: String(id) });
+    if (result.error) throw new Error(result.error);
+    showToast('Device deleted.', 'success');
+    await loadData();
+  } catch(e) { showToast('Error: ' + e.message, 'error'); }
+}
+
+// ---- Export CSV ----
+function exportCSV() {
+  const headers = ['Customer Name','Phone','Email','Address','City','State','Device Type','Serial Number','Manufacturer','Model','Size','Service Type','Last Test Date','Next Test Date','Last Result','Check Valve 1 PSID','Check Valve 2 PSID','Relief Valve PSID','Line Pressure PSID','Technician','Notes'];
+  const rows = devices.map(d => headers.map(h => `"${(d[h]||'').replace(/"/g,'""')}"`));
+  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = `flowtrack_export_${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+  showToast('CSV exported.', 'success');
+}
+
+// ---- Settings ----
+function renderEmailList() {
+  const el = document.getElementById('emailList');
+  if (!notificationEmails.length) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--text-muted);padding:8px;">No email recipients added yet.</div>';
+    return;
+  }
+  el.innerHTML = notificationEmails.map((e, i) => `
+    <div class="email-item">
+      <span>${esc(e)}</span>
+      <button onclick="removeNotificationEmail(${i})">&#10005;</button>
+    </div>
+  `).join('');
+}
+
+function addNotificationEmail() {
+  const input = document.getElementById('newEmailInput');
+  const email = input.value.trim();
+  if (!email || !email.includes('@')) { showToast('Enter a valid email address.', 'error'); return; }
+  if (notificationEmails.includes(email)) { showToast('Email already added.', 'error'); return; }
+  notificationEmails.push(email);
+  input.value = '';
+  renderEmailList();
+}
+
+function removeNotificationEmail(index) {
+  notificationEmails.splice(index, 1);
+  renderEmailList();
+}
+
+async function saveSettings() {
+  const settings = {
+    'notification_emails': notificationEmails.join(','),
+    'notify_90_days': document.getElementById('chk_90').checked ? 'true' : 'false',
+    'notify_60_days': document.getElementById('chk_60').checked ? 'true' : 'false',
+    'notify_30_days': document.getElementById('chk_30').checked ? 'true' : 'false',
+    'notify_7_days': document.getElementById('chk_7').checked ? 'true' : 'false',
+  };
+
+  try {
+    const result = await apiPost({ action: 'saveSettings', settings });
+    if (result.error) throw new Error(result.error);
+    showToast('Settings saved.', 'success');
+  } catch(e) {
+    showToast('Error saving settings: ' + e.message, 'error');
+  }
+}
+
+async function sendTestEmail() {
+  const btn = document.getElementById('testEmailBtn');
+  btn.textContent = 'Sending...'; btn.disabled = true;
+
+  try {
+    const res = await fetch('/.netlify/functions/test-notification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ emails: notificationEmails.length ? notificationEmails : undefined })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast(data.message || 'Test email sent!', 'success');
+  } catch (e) {
+    showToast('Error: ' + e.message, 'error');
+  }
+  btn.textContent = 'Send Test Email'; btn.disabled = false;
+}
+
+async function sendLiveTest() {
+  const btn = document.getElementById('liveTestBtn');
+  btn.textContent = 'Sending...'; btn.disabled = true;
+
+  try {
+    const settings = {
+      notify_90_days: document.getElementById('chk_90').checked ? 'true' : 'false',
+      notify_60_days: document.getElementById('chk_60').checked ? 'true' : 'false',
+      notify_30_days: document.getElementById('chk_30').checked ? 'true' : 'false',
+      notify_7_days: document.getElementById('chk_7').checked ? 'true' : 'false',
+    };
+
+    const res = await fetch('/.netlify/functions/live-test-notification', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        emails: notificationEmails.length ? notificationEmails : undefined,
+        settings
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    showToast(data.message || 'Live test email sent!', 'success');
+  } catch (e) {
+    showToast('Error: ' + e.message, 'error');
+  }
+  btn.textContent = 'Send Live Test'; btn.disabled = false;
+}
+
+// ---- PDF IMPORT ----
+let importQueue = [];
+let importResults = [];
+
+function openImportModal() {
+  importQueue = [];
+  importResults = [];
+  document.getElementById('importModalEl').style.display = 'flex';
+  renderImportModal();
+}
+
+function closeImportModal() {
+  document.getElementById('importModalEl').style.display = 'none';
+}
+
+let importUploadMode = 'pdf'; // 'pdf' or 'image'
+
+function renderImportModal() {
+  document.getElementById('importModalEl').innerHTML = `
+    <div class="modal" style="max-width:620px">
+      <div class="modal-header">
+        <h3>Import Backflow Test Forms</h3>
+        <button class="modal-close" onclick="closeImportModal()">&#10005;</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:1rem;">
+        Upload PDF forms or photos of handwritten/printed test forms. AI will extract device details automatically. Review and edit before saving.
+      </p>
+
+      <div class="import-upload-tabs">
+        <button class="import-upload-tab ${importUploadMode==='pdf'?'active':''}" onclick="importUploadMode='pdf';renderImportModal()">PDF Document</button>
+        <button class="import-upload-tab ${importUploadMode==='image'?'active':''}" onclick="importUploadMode='image';renderImportModal()">Photo / Image</button>
+      </div>
+
+      ${importUploadMode === 'pdf' ? `
+      <div class="import-drop-zone" id="dropZone" onclick="document.getElementById('pdfFileInput').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="display:block;margin:0 auto">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/>
+        </svg>
+        <strong>Click or drag PDF forms here</strong>
+        <p>Supports all backflow test form layouts</p>
+        <input type="file" id="pdfFileInput" accept=".pdf" multiple style="display:none" onchange="handleFileSelect(event)">
+      </div>
+      ` : `
+      <div class="import-drop-zone" id="dropZone" onclick="document.getElementById('imageFileInput').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="display:block;margin:0 auto">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+        </svg>
+        <strong>Click or drag photos here</strong>
+        <p>Supports JPG, PNG, HEIC — photos of handwritten or printed forms</p>
+        <input type="file" id="imageFileInput" accept=".jpg,.jpeg,.png,.heic,image/jpeg,image/png,image/heic" multiple style="display:none" onchange="handleFileSelect(event)">
+      </div>
+      `}
+
+      <div class="import-error-banner" id="importErrorBanner" style="display:none"></div>
+      <div class="import-queue" id="importQueue" style="${importQueue.length?'':'display:none'}"></div>
+      <div id="importResults"></div>
+
+      <div class="modal-footer">
+        <button class="btn" onclick="closeImportModal()">Close</button>
+        <button class="btn btn-primary" id="importAllBtn" onclick="importAllToSheets()" style="display:none">
+          Save All to Google Sheets
+        </button>
+      </div>
+    </div>
+  `;
+
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('dragover');
+    const files = [...e.dataTransfer.files];
+    if (importUploadMode === 'pdf') {
+      handleFiles(files.filter(f => f.type === 'application/pdf'));
+    } else {
+      handleFiles(files.filter(f => f.type.startsWith('image/')));
+    }
+  });
+
+  renderQueueUI();
+  renderImportResults();
+}
+
+function handleFileSelect(e) {
+  handleFiles([...e.target.files]);
+  e.target.value = '';
+}
+
+function handleFiles(files) {
+  files.forEach(file => {
+    importQueue.push({ file, status: 'pending', result: null });
+  });
+  renderQueueUI();
+  processQueue();
+}
+
+function renderQueueUI() {
+  const qEl = document.getElementById('importQueue');
+  if (!qEl) return;
+  if (!importQueue.length) { qEl.style.display = 'none'; return; }
+  qEl.style.display = 'flex';
+  qEl.innerHTML = importQueue.map((item, i) => `
+    <div class="import-item">
+      <span class="import-item-icon">${item.file.type.startsWith('image/') ? '&#128247;' : '&#128196;'}</span>
+      <div class="import-item-info">
+        <div class="import-item-name">${esc(item.file.name)}</div>
+        <div class="import-item-status ${item.status}">
+          ${item.status === 'pending' ? 'Waiting...' :
+            item.status === 'processing' ? 'Reading with AI...' :
+            item.status === 'done' ? `Extracted ${item.result?.devices?.length || 0} device(s)` :
+            'Error: ' + (item.error || 'Error reading form')}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function processQueue() {
+  let configError = null;
+  for (let i = 0; i < importQueue.length; i++) {
+    if (importQueue[i].status !== 'pending') continue;
+    if (configError) {
+      importQueue[i].status = 'error';
+      importQueue[i].error = 'Skipped — fix the API key issue above first.';
+      renderQueueUI();
+      continue;
+    }
+    importQueue[i].status = 'processing';
+    renderQueueUI();
+    try {
+      const result = await extractFromPDF(importQueue[i].file);
+      importQueue[i].status = 'done';
+      importQueue[i].result = result;
+    } catch(e) {
+      importQueue[i].status = 'error';
+      importQueue[i].error = e.message;
+      if (e.message.includes('API key') || e.message.includes('credit') || e.message.includes('sk-ant-') || e.message.includes('configuration') || e.message.includes('authentication') || e.message.includes('billing') || e.message.includes('unauthorized')) {
+        configError = e.message;
+      }
+    }
+    renderQueueUI();
+  }
+  if (configError) {
+    const banner = document.getElementById('importErrorBanner');
+    if (banner) {
+      banner.innerHTML = `<strong>API Key Issue:</strong> ${esc(configError)}`;
+      banner.style.display = 'block';
+    }
+  }
+  renderImportResults();
+}
+
+async function extractFromPDF(file) {
+  const base64 = await fileToBase64(file);
+  const isImage = file.type.startsWith('image/');
+  const mediaType = isImage ? (file.type === 'image/png' ? 'image/png' : 'image/jpeg') : 'application/pdf';
+
+  const prompt = `You are extracting data from a backflow prevention device test report ${isImage ? 'photo/image' : 'PDF'}.
+
+IMPORTANT: ${isImage ? 'This image is a photo of a handwritten or printed backflow test form. Read all text carefully, including handwritten entries.' : 'This PDF may contain multiple pages (commonly 4-10 pages). Each page is typically a separate backflow test report for a different device. You MUST read ALL pages of the PDF from beginning to end. Extract EVERY single device record found across ALL pages and include all of them in the devices array. Do not stop after the first page or first device. If there are 10 pages with 10 different devices, return all 10 devices.'}
+
+IMPORTANT: Some ${isImage ? 'images' : 'pages in this PDF'} may be scanned upside down or rotated 90-180 degrees. For any ${isImage ? 'image' : 'page'} where the text appears rotated or upside down, rotate it mentally and extract the data anyway. Do not skip any ${isImage ? 'content' : 'pages'} due to orientation issues — extract device data regardless of rotation or scan quality.
+
+To determine Pass or Fail, look at the FINAL TEST row results specifically, not the initial test. Look for checked boxes, X marks, or circled options next to Pass or Fail labels. If the final test shows passing readings with no failures noted, mark as Pass. Cross reference the check valve readings — if Check Valve 1 and Check Valve 2 both held pressure and the relief valve opened at the correct PSID, the result is likely Pass. Only mark as Fail if there is a clear Fail checkbox marked or if repairs were required and no final passing test is recorded. When in doubt, default to Pass if the readings look normal.
+
+For each device return a JSON object with these exact keys:
+- "Customer Name": facility/owner name (string)
+- "Address": street address of device location (string)
+- "City": city (string, leave blank if not clear)
+- "State": state abbreviation (string, default "CA" if not specified)
+- "Device Type": one of "RP", "RPDA", "DC", "DCDA", "PVB", "SVB", "AVB" — use the checked/marked type on the form
+- "Serial Number": serial number (string)
+- "Manufacturer": manufacturer/make name (string)
+- "Model": model number (string)
+- "Size": pipe size e.g. "2\\"" (string)
+- "Service Type": one of "Annual Test", "Initial Test", "Repair & Re-test", "Replacement", "Other" (string)
+- "Last Test Date": test date in YYYY-MM-DD format (string)
+- "Next Test Date": last test date + 1 year in YYYY-MM-DD format (string)
+- "Technician": tester/technician print name (string)
+- "Test Result": "Pass" or "Fail" (string)
+- "Check Valve 1 PSID": first check valve differential pressure reading (string)
+- "Check Valve 2 PSID": second check valve differential pressure reading (string)
+- "Relief Valve PSID": relief valve opening point reading (string)
+- "Line Pressure PSID": line/supply pressure reading (string)
+- "Notes": device location description, meter number, ID#, any comments (string)
+
+Return ONLY a valid JSON object like:
+{"devices": [...]}
+
+${isImage ? '' : 'The devices array MUST contain every device found across every page. Double-check that you have not missed any pages or devices before responding.'}
+
+No explanation, no markdown, just the JSON.`;
+
+  const contentBlock = isImage
+    ? { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } }
+    : { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64 } };
+
+  const response = await fetch('/.netlify/functions/extract-pdf', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 4000,
+      messages: [{
+        role: 'user',
+        content: [
+          contentBlock,
+          { type: 'text', text: prompt }
+        ]
+      }]
+    })
+  });
+
+  if (!response.ok) {
+    let errMsg;
+    try {
+      const data = await response.json();
+      errMsg = data.error?.message || JSON.stringify(data);
+    } catch(_) {
+      errMsg = 'Server returned status ' + response.status + '. Check that ANTHROPIC_API_KEY is set in Netlify site settings.';
+    }
+    throw new Error(errMsg);
+  }
+
+  const data = await response.json();
+  if (data.error) throw new Error(data.error.message);
+  const text = data.content.map(c => c.text || '').join('');
+  const clean = text.replace(/```json|```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result.split(',')[1]);
+    r.onerror = () => reject(new Error('Failed to read file'));
+    r.readAsDataURL(file);
+  });
+}
+
+function renderImportResults() {
+  const allDevices = importQueue.filter(i => i.status === 'done').flatMap(i => i.result?.devices || []);
+  const resEl = document.getElementById('importResults');
+  const btn = document.getElementById('importAllBtn');
+  if (!resEl) return;
+
+  if (!allDevices.length) { resEl.innerHTML = ''; if(btn) btn.style.display = 'none'; return; }
+
+  if(btn) btn.style.display = 'inline-flex';
+  btn.textContent = `Save All ${allDevices.length} Device(s) to Google Sheets`;
+
+  const RESULT_OPTIONS = ['Pass', 'Fail'];
+  const DT_SHORT = ['RP', 'RPDA', 'DC', 'DCDA', 'PVB', 'SVB', 'AVB'];
+
+  resEl.innerHTML = `
+    <div style="font-size:12px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">
+      ${allDevices.length} device(s) extracted — edit fields below, then save
+    </div>
+    ${allDevices.map((d, i) => `
+      <div class="import-result-card" data-import-idx="${i}">
+        <div class="result-header">
+          <span class="result-name">${esc(d['Customer Name'] || 'Device ' + (i+1))}</span>
+          ${resultBadge(d['Test Result'])}
+        </div>
+        <div class="import-result-fields">
+          <span class="field-label">Customer Name</span><input data-field="Customer Name" value="${esc(d['Customer Name']||'')}" />
+          <span class="field-label">Address</span><input data-field="Address" value="${esc(d['Address']||'')}" />
+          <span class="field-label">City</span><input data-field="City" value="${esc(d['City']||'')}" />
+          <span class="field-label">State</span><input data-field="State" value="${esc(d['State']||'CA')}" />
+          <span class="field-label">Device Type</span><select data-field="Device Type">${DT_SHORT.map(t => `<option ${d['Device Type']===t?'selected':''}>${t}</option>`).join('')}</select>
+          <span class="field-label">Serial #</span><input data-field="Serial Number" value="${esc(d['Serial Number']||'')}" />
+          <span class="field-label">Manufacturer</span><input data-field="Manufacturer" value="${esc(d['Manufacturer']||'')}" />
+          <span class="field-label">Model</span><input data-field="Model" value="${esc(d['Model']||'')}" />
+          <span class="field-label">Size</span><input data-field="Size" value="${esc(d['Size']||'')}" />
+          <span class="field-label">Test Date</span><input data-field="Last Test Date" type="text" value="${esc(d['Last Test Date']||'')}" placeholder="YYYY-MM-DD" />
+          <span class="field-label">Next Due</span><input data-field="Next Test Date" type="text" value="${esc(d['Next Test Date']||'')}" placeholder="YYYY-MM-DD" />
+          <span class="field-label">Result</span><select data-field="Test Result">${RESULT_OPTIONS.map(r => `<option ${d['Test Result']===r?'selected':''}>${r}</option>`).join('')}</select>
+          <span class="field-label">Technician</span><input data-field="Technician" value="${esc(d['Technician']||'')}" />
+          <span class="field-label">CV1 PSID</span><input data-field="Check Valve 1 PSID" value="${esc(d['Check Valve 1 PSID']||'')}" />
+          <span class="field-label">CV2 PSID</span><input data-field="Check Valve 2 PSID" value="${esc(d['Check Valve 2 PSID']||'')}" />
+          <span class="field-label">RV PSID</span><input data-field="Relief Valve PSID" value="${esc(d['Relief Valve PSID']||'')}" />
+          <span class="field-label">Line PSI</span><input data-field="Line Pressure PSID" value="${esc(d['Line Pressure PSID']||'')}" />
+          <span class="field-label">Notes</span><input data-field="Notes" value="${esc(d['Notes']||'')}" />
+        </div>
+      </div>
+    `).join('')}
+  `;
+
+  // Store reference to allDevices so importAllToSheets can read edited values
+  window._pendingImportCount = allDevices.length;
+}
+
+function getEditedImportDevices() {
+  const cards = document.querySelectorAll('.import-result-card[data-import-idx]');
+  const devices = [];
+  cards.forEach(card => {
+    const d = {};
+    card.querySelectorAll('[data-field]').forEach(el => {
+      d[el.dataset.field] = el.value.trim();
+    });
+    devices.push(d);
+  });
+  return devices;
+}
+
+async function importAllToSheets() {
+  const pendingDevices = getEditedImportDevices();
+  if (!pendingDevices.length) return;
+  if (!scriptUrl) { showToast('Google Sheets connection is not configured.', 'error'); return; }
+
+  const btn = document.getElementById('importAllBtn');
+  btn.textContent = 'Saving...'; btn.disabled = true;
+
+  // Build device objects for bulk save
+  const devicesToSave = pendingDevices.map(d => ({
+    'ID': '',
+    'Customer Name': d['Customer Name'] || '',
+    'Phone': d['Phone'] || '',
+    'Email': d['Email'] || '',
+    'Address': d['Address'] || '',
+    'City': d['City'] || '',
+    'State': d['State'] || 'CA',
+    'Device Type': d['Device Type'] || '',
+    'Serial Number': d['Serial Number'] || '',
+    'Manufacturer': d['Manufacturer'] || '',
+    'Model': d['Model'] || '',
+    'Size': d['Size'] || '',
+    'Service Type': d['Service Type'] || '',
+    'Last Test Date': d['Last Test Date'] || '',
+    'Next Test Date': d['Next Test Date'] || '',
+    'Last Result': d['Test Result'] || '',
+    'Check Valve 1 PSID': d['Check Valve 1 PSID'] || '',
+    'Check Valve 2 PSID': d['Check Valve 2 PSID'] || '',
+    'Relief Valve PSID': d['Relief Valve PSID'] || '',
+    'Line Pressure PSID': d['Line Pressure PSID'] || '',
+    'Technician': d['Technician'] || '',
+    'Notes': d['Notes'] || '',
+  }));
+
+  let saved = 0, failed = 0;
+  // Try bulk save first
+  try {
+    const result = await apiPost({ action: 'saveBulk', devices: devicesToSave });
+    if (result.error) throw new Error(result.error);
+    saved = devicesToSave.length;
+  } catch (e) {
+    // Fallback to one-by-one
+    for (const device of devicesToSave) {
+      try {
+        const result = await apiPost({ action: 'save', device });
+        if (result.error) throw new Error(result.error);
+        saved++;
+      } catch(_) { failed++; }
+    }
+  }
+
+  closeImportModal();
+  await loadData();
+  showToast(`Imported ${saved} device(s)${failed ? `, ${failed} failed` : ''}.`, 'success');
+}
+</script>
+</body>
+</html>
